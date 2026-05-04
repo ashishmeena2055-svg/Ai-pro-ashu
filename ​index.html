@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CleanRemover AI | Local Processing</title>
+    <style>
+        :root { --accent: #00f2fe; --bg: #0a0a0a; }
+        body { background: var(--bg); color: white; font-family: 'Inter', sans-serif; display: flex; flex-direction: column; align-items: center; }
+        .hero { margin-top: 50px; text-align: center; }
+        #drop-area { border: 2px dashed #444; border-radius: 15px; width: 600px; height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: 0.3s; }
+        #drop-area:hover { border-color: var(--accent); background: #111; }
+        .canvas-wrapper { position: relative; display: none; margin-top: 20px; }
+        #mask-overlay { position: absolute; top: 0; left: 0; cursor: crosshair; }
+        .btn-process { background: linear-gradient(45deg, #00f2fe, #4facfe); border: none; padding: 15px 40px; color: white; border-radius: 30px; font-weight: bold; cursor: pointer; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+<div class="hero">
+    <h1>Video Watermark Remover <span style="color: var(--accent)">AI</span></h1>
+    <p>Professional In-painting Technology • No Blur • 100% Free</p>
+</div>
+
+<div id="drop-area" onclick="document.getElementById('file-input').click()">
+    <p>Drag & Drop Video or Click to Upload</p>
+    <input type="file" id="file-input" hidden accept="video/*">
+</div>
+
+<div class="canvas-wrapper" id="editor">
+    <video id="v" style="max-width: 800px;"></video>
+    <canvas id="mask-overlay"></canvas>
+    <br>
+    <button class="btn-process" onclick="processVideo()">REMOVE WATERMARK</button>
+</div>
+
+<script>
+    const input = document.getElementById('file-input');
+    const video = document.getElementById('v');
+    const canvas = document.getElementById('mask-overlay');
+    const ctx = canvas.getContext('2d');
+    let rect = { x: 0, y: 0, w: 0, h: 0 };
+
+    input.onchange = (e) => {
+        const file = e.target.files[0];
+        video.src = URL.createObjectURL(file);
+        document.getElementById('editor').style.display = 'block';
+        document.getElementById('drop-area').style.display = 'none';
+        
+        video.onloadedmetadata = () => {
+            canvas.width = video.clientWidth;
+            canvas.height = video.clientHeight;
+        };
+    };
+
+    // Selection logic (Draw red box over watermark)
+    canvas.onmousedown = (e) => { rect.x = e.offsetX; rect.y = e.offsetY; };
+    canvas.onmouseup = (e) => {
+        rect.w = e.offsetX - rect.x;
+        rect.h = e.offsetY - rect.y;
+        ctx.strokeStyle = '#00f2fe';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+    };
+
+    async function processVideo() {
+        const formData = new FormData();
+        formData.append('video', input.files[0]);
+        formData.append('x', rect.x);
+        formData.append('y', rect.y);
+        formData.append('w', rect.w);
+        formData.append('h', rect.h);
+
+        const res = await fetch('http://localhost:3000/video/remove-watermark', {
+            method: 'POST',
+            body: formData
+        });
+        const data = await res.json();
+        window.location.href = data.url;
+    }
+</script>
+</body>
+</html>
